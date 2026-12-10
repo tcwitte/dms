@@ -1,0 +1,176 @@
+openapi: 3.1.0
+info:
+  title: DMS API
+  version: 1.0.0
+  description: Versioned document storage backed by MongoDB and an S3-compatible object store.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      security: []
+      responses:
+        "204": { description: Healthy }
+  /documents:
+    post:
+      summary: Create a document with its initial binary
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [author, name, retention_days, file]
+              properties:
+                author: { type: string, minLength: 1 }
+                name: { type: string, minLength: 1 }
+                retention_days: { type: integer, minimum: 1 }
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Created
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } }
+        "400": { $ref: "#/components/responses/Error" }
+    get:
+      summary: List active documents
+      description: Excludes soft-deleted documents and documents with an outstanding prune claim.
+      parameters:
+        - { in: query, name: author, schema: { type: string } }
+        - { in: query, name: name, schema: { type: string } }
+        - { in: query, name: created_from, schema: { type: string, format: date-time } }
+        - { in: query, name: created_to, schema: { type: string, format: date-time } }
+        - { in: query, name: updated_from, schema: { type: string, format: date-time } }
+        - { in: query, name: updated_to, schema: { type: string, format: date-time } }
+        - { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { in: query, name: offset, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200": { description: Paginated list }
+        "400": { $ref: "#/components/responses/Error" }
+  /documents/{id}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Get current document metadata
+      description: Returns 404 for soft-deleted documents or documents with an outstanding prune claim.
+      responses:
+        "200":
+          description: Document
+          headers: { ETag: { schema: { type: string } } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } }
+        "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Soft-delete a document
+      parameters: [ { $ref: "#/components/parameters/IfMatch" } ]
+      responses:
+        "204": { description: Soft-deleted; hidden from normal reads }
+        "412": { $ref: "#/components/responses/Error" }
+  /documents/{id}/metadata:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Update exactly one editable metadata field and create a revision
+      parameters: [ { $ref: "#/components/parameters/IfMatch" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [author]
+                  properties: { author: { type: string, minLength: 1 } }
+                - type: object
+                  additionalProperties: false
+                  required: [name]
+                  properties: { name: { type: string, minLength: 1 } }
+      responses:
+        "200": { description: Updated; new ETag returned }
+        "400": { $ref: "#/components/responses/Error" }
+        "412": { $ref: "#/components/responses/Error" }
+  /documents/{id}/binary:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: Replace binary and create a revision
+      parameters: [ { $ref: "#/components/parameters/IfMatch" } ]
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        "200": { description: Updated; new ETag returned }
+        "412": { $ref: "#/components/responses/Error" }
+    get:
+      summary: Download current binary
+      responses:
+        "200": { description: Binary content }
+        "404": { $ref: "#/components/responses/Error" }
+  /documents/{id}/versions:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: List historical revisions
+      responses:
+        "200": { description: Revisions in ascending version order }
+        "404": { $ref: "#/components/responses/Error" }
+  /documents/{id}/versions/{version}:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: version, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: Get a historical revision's metadata
+      responses:
+        "200": { description: Historical metadata }
+        "404": { $ref: "#/components/responses/Error" }
+  /documents/{id}/versions/{version}/binary:
+    parameters:
+      - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      - { in: path, name: version, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: Download a historical revision's binary
+      responses:
+        "200": { description: Historical binary content }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    IfMatch:
+      in: header
+      name: If-Match
+      required: true
+      description: Exact current ETag from the latest read, for example "2".
+      schema: { type: string }
+  responses:
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Document:
+      type: object
+      required: [id, author, name, created_at, updated_at, retention_days, binary_uploaded_at, version, media_type, size]
+      properties:
+        id: { type: string, format: uuid }
+        author: { type: string }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        retention_days: { type: integer }
+        binary_uploaded_at: { type: string, format: date-time }
+        version: { type: integer }
+        media_type: { type: string }
+        size: { type: integer }
+    Error:
+      description: Error response
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties: { error: { type: string } }
