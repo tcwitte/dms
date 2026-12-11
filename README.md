@@ -1,5 +1,7 @@
 # DMS
 
+> **Status:** This is a GitHub Copilot experiment and has not been seriously used yet.
+
 A Go document management API using MongoDB for metadata and an S3-compatible bucket for document binaries. The HTTP API is described in [`openapi.yaml`](openapi.yaml). It uses the Go standard library for HTTP, JSON, logging, and tests, with maintained MongoDB, AWS SDK, and OIDC libraries for integrations.
 
 ## Run locally with kind
@@ -72,6 +74,10 @@ MongoDB and S3 do not share a transaction. The service uploads immutable objects
 The Helm chart is in [`charts/dms`](charts/dms). `values-kind.yaml` enables the local MongoDB, MinIO, and Keycloak dependencies and uses NodePort for the API. `values-production.yaml` is an example production overlay: it expects an existing Secret named `dms-production-credentials` with a `mongo-uri` key and optionally `aws-access-key-id` / `aws-secret-access-key` keys. AWS credentials may instead come from the cluster's workload identity. It leaves local dependencies disabled and enables an Ingress with a TLS Secret; configure the issuer, host, ingress class, TLS secret, S3 settings, and resources for your environment. Never put production credentials in Helm values.
 
 The chart's local credentials Secret is generated only when `credentials.create` is enabled. The local profile uses a pinned Bitnami legacy MinIO image for development; it is not intended for production. Local credentials and the fixed passwords are also development-only and must not be used in a production release.
+
+## License
+
+This project is distributed under the BSD 2-Clause License. See [LICENSE](LICENSE).
 
 ## Tests and build
 
