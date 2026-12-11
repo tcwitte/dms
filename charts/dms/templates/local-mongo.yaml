@@ -1,0 +1,69 @@
+{{- if .Values.local.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms.fullname" . }}-mongo
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongo
+spec:
+  clusterIP: None
+  ports:
+    - name: mongo
+      port: 27017
+      targetPort: mongo
+  selector:
+    {{- include "dms.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: mongo
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "dms.fullname" . }}-mongo
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mongo
+spec:
+  serviceName: {{ include "dms.fullname" . }}-mongo
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "dms.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: mongo
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: mongo
+    spec:
+      containers:
+        - name: mongo
+          image: {{ .Values.local.mongo.image | quote }}
+          ports:
+            - name: mongo
+              containerPort: 27017
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.local.mongo.persistence.storageClassName }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.local.mongo.persistence.size }}
+{{- end }}

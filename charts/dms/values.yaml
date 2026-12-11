@@ -1,0 +1,93 @@
+replicaCount: 2
+
+image:
+  repository: dms
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+  nodePort: 30080
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: dms.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+env:
+  mongoDatabase: dms
+  s3Endpoint: ""
+  s3Bucket: dms
+  awsRegion: us-east-1
+  oidcIssuer: https://identity.example.com/realms/dms
+  oidcAudience: dms-api
+  maxUploadBytes: "33554432"
+
+credentials:
+  create: false
+  secretName: dms-credentials
+  mongoURIKey: mongo-uri
+  awsAccessKeyIDKey: aws-access-key-id
+  awsSecretAccessKeyKey: aws-secret-access-key
+
+cronJob:
+  enabled: true
+  schedule: "0 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  activeDeadlineSeconds: 3600
+  backoffLimit: 2
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  suspend: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+local:
+  enabled: false
+  mongo:
+    image: mongo:8
+    persistence:
+      size: 2Gi
+      storageClassName: ""
+  minio:
+    image: bitnamilegacy/minio:2024.10.13-debian-12-r0
+    awsCliImage: amazon/aws-cli:2.22.18
+    rootUser: localminio
+    rootPassword: localminio-password
+    persistence:
+      size: 2Gi
+      storageClassName: ""
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    adminUsername: admin
+    adminPassword: local-keycloak-password
+    advertisedHost: ""
+    hostName: ""
+    podAccessIP: ""
+    realm: dms
+    nodePort: 30081

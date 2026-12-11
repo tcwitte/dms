@@ -1,0 +1,139 @@
+{{- if .Values.local.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms.fullname" . }}-minio
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: minio
+spec:
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: s3
+  selector:
+    {{- include "dms.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: minio
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "dms.fullname" . }}-minio
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: minio
+spec:
+  serviceName: {{ include "dms.fullname" . }}-minio
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "dms.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: minio
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: minio
+    spec:
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: minio
+          image: {{ .Values.local.minio.image | quote }}
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms.credentialsSecretName" . }}
+                  key: minio-root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms.credentialsSecretName" . }}
+                  key: minio-root-password
+          ports:
+            - name: s3
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: s3
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: s3
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/minio/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- with .Values.local.minio.persistence.storageClassName }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.local.minio.persistence.size }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "dms.fullname" . }}-minio-bucket
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: minio-init
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: minio-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: create-bucket
+          image: {{ .Values.local.minio.awsCliImage | quote }}
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              attempt=0
+              until aws --endpoint-url "$S3_ENDPOINT" s3api head-bucket --bucket "$S3_BUCKET" >/dev/null 2>&1; do
+                if aws --endpoint-url "$S3_ENDPOINT" s3api create-bucket --bucket "$S3_BUCKET" >/dev/null 2>&1; then
+                  exit 0
+                fi
+                attempt=$((attempt + 1))
+                if [ "$attempt" -ge 60 ]; then
+                  echo "could not create S3 bucket $S3_BUCKET" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms.credentialsSecretName" . }}
+                  key: {{ .Values.credentials.awsAccessKeyIDKey }}
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms.credentialsSecretName" . }}
+                  key: {{ .Values.credentials.awsSecretAccessKeyKey }}
+            - name: AWS_REGION
+              value: {{ .Values.env.awsRegion | quote }}
+            - name: S3_ENDPOINT
+              value: {{ .Values.env.s3Endpoint | quote }}
+            - name: S3_BUCKET
+              value: {{ .Values.env.s3Bucket | quote }}
+{{- end }}

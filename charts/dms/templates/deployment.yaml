@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dms.fullname" . }}
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "dms.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if .Values.local.enabled }}
+      hostAliases:
+        - ip: {{ required "local.keycloak.podAccessIP must be the kind control-plane container IP" .Values.local.keycloak.podAccessIP | quote }}
+          hostnames:
+            - {{ required "local.keycloak.hostName must be configured for the local issuer" .Values.local.keycloak.hostName | quote }}
+      {{- end }}
+      containers:
+        - name: dms
+          image: {{ include "dms.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: HTTP_ADDR
+              value: :8080
+            {{- include "dms.backendEnv" . | nindent 12 }}
+            - name: OIDC_ISSUER
+              {{- if .Values.local.enabled }}
+              value: {{ printf "%s/realms/%s" (required "local.keycloak.advertisedHost must be configured for the local issuer" .Values.local.keycloak.advertisedHost | trimSuffix "/") .Values.local.keycloak.realm | quote }}
+              {{- else }}
+              value: {{ required "env.oidcIssuer must be set when local dependencies are disabled" .Values.env.oidcIssuer | quote }}
+              {{- end }}
+            - name: OIDC_AUDIENCE
+              value: {{ .Values.env.oidcAudience | quote }}
+            - name: MAX_UPLOAD_BYTES
+              value: {{ .Values.env.maxUploadBytes | quote }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
