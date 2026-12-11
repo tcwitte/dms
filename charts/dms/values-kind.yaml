@@ -1,0 +1,22 @@
+replicaCount: 1
+
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080
+
+env:
+  s3Endpoint: http://dms-minio:9000
+  s3Bucket: dms
+  awsRegion: us-east-1
+  oidcAudience: dms-api
+
+credentials:
+  create: true
+  secretName: ""
+
+local:
+  enabled: true
+  keycloak:
+    advertisedHost: http://dms.localhost:30081
+    hostName: dms.localhost
