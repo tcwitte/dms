@@ -1,18 +1,43 @@
 # DMS
 
+> **Status:** This is a GitHub Copilot experiment and has not been seriously used yet.
+
 A Go document management API using MongoDB for metadata and an S3-compatible bucket for document binaries. The HTTP API is described in [`openapi.yaml`](openapi.yaml). It uses the Go standard library for HTTP, JSON, logging, and tests, with maintained MongoDB, AWS SDK, and OIDC libraries for integrations.
 
-## Run locally
+## Run locally with kind
 
-Requirements: Go 1.23+ and Docker Compose.
+Requirements: Docker Desktop, kind, kubectl, and Helm 3. The checked-in cluster configuration pins Kubernetes `v1.37.0`, publishes the API and Keycloak NodePorts on localhost, and uses an ephemeral kind node for MongoDB and MinIO PVCs. Create the cluster and load a local API image:
 
 ```sh
-docker compose up --build
+kind create cluster --config ./kind/cluster.yaml
+docker build -t dms:local .
+kind load docker-image dms:local --name dms
+NODE_IP="$(docker inspect --format='{{(index .NetworkSettings.Networks "kind").IPAddress}}' dms-control-plane)"
+helm upgrade --install dms ./charts/dms \
+  -f ./charts/dms/values-kind.yaml \
+  --set image.tag=local \
+  --set-string "local.keycloak.podAccessIP=${NODE_IP}"
+kubectl rollout status deployment/dms --timeout=5m
+kubectl wait --for=condition=complete job/dms-minio-bucket --timeout=5m
 ```
 
-Compose starts MongoDB, LocalStack S3 (with the `dms` bucket), a development-only OIDC issuer, and the API. Local-only test credentials are `dms-user` / `dms-password`; the Bruno client ID is `dms-bruno`. Do not expose or reuse these credentials outside local development. API: `http://localhost:8080`; LocalStack endpoint: `http://localhost:4566`; development OIDC provider: `http://localhost:8081`.
+The local profile installs MongoDB, MinIO with a `dms` bucket, and Keycloak with a development-only `dms` realm. MongoDB and MinIO use the kind cluster's default StorageClass; their data remains on the kind node and is discarded when the cluster is deleted. The API is exposed at `http://localhost:30080` and Keycloak at `http://dms.localhost:30081`. The API pod maps `dms.localhost` to the kind control-plane node IP so it can reach Keycloak's NodePort; on macOS, `*.localhost` resolves to loopback, and kind maps that port to the same service. This keeps the OIDC issuer identical for Keycloak discovery, issued JWTs, the API, and Bruno.
 
-Import `bruno/collection` into Bruno and choose its `local` environment. Run **Get access token** first. Bruno obtains a short-lived access token from the local development OIDC provider; the API validates its signature and issuer/audience using OIDC discovery and JWKS. This minimal provider and its fixed local credentials are for development only.
+Import `bruno/collection` into Bruno and select the `local` environment. Run **Get access token** first. The local Keycloak user is `dms-user` / `dms-password`; the client ID is `dms-bruno`. These fixed credentials and the Keycloak admin password in `values.yaml` are for local development only. Do not expose or reuse them outside a development cluster.
+
+Delete the local cluster and all its data with:
+
+```sh
+kind delete cluster --name dms
+```
+
+To run pruning immediately rather than wait for the schedule:
+
+```sh
+kubectl create job --from=cronjob/dms-prune "dms-prune-manual-$(date +%s)"
+```
+
+Remove the Helm release with `helm uninstall dms`. Helm retains the MongoDB and MinIO PVCs; delete the PVCs explicitly if you also want to remove local data.
 
 ## API behavior
 
@@ -24,13 +49,9 @@ Import `bruno/collection` into Bruno and choose its `local` environment. Run **G
 - `DELETE /documents/{id}` requires the current ETag and soft-deletes the document. It disappears from normal reads immediately; history remains until pruning.
 - All API routes except `/healthz` require a bearer JWT. ETags are quoted numeric revisions (`"1"`, `"2"`); stale preconditions return 412. Mutation calls must provide the current exact ETag.
 
-Initial upload requires a positive retention duration in days. An active document becomes prune-eligible when its latest binary upload plus that duration has elapsed. Uploading a new binary restarts that clock; metadata updates do not. Soft-deleted documents are immediately eligible. To permanently remove eligible metadata and objects, run:
+Initial upload requires a positive retention duration in days. An active document becomes prune-eligible when its latest binary upload plus that duration has elapsed. Uploading a new binary restarts that clock; metadata updates do not. Soft-deleted documents are immediately eligible. The Kubernetes deployment permanently removes eligible metadata and objects with its scheduled prune job:
 
-```sh
-docker compose run --rm dms prune
-```
-
-The prune command is intended for an operator-scheduled job; it is not exposed as an API endpoint. Once claimed, an eligible document stays hidden from normal reads and lists until pruning completes, including after a worker's lease expires. A retry may replace an expired claim token and continue deleting remaining objects; a failed worker never clears a claim and cannot release or delete under a newer worker's token. Re-running after partial failure is safe: object keys are immutable and S3 delete operations are idempotent.
+The Helm chart runs `dms prune` from a Kubernetes CronJob every night at 02:00 UTC. It uses the same image and backend credentials as the API, forbids concurrent runs, and retries failed jobs a bounded number of times. The schedule, time zone, retry limit, deadline, and history limits are configurable. The prune command is not exposed as an API endpoint. Once claimed, an eligible document stays hidden from normal reads and lists until pruning completes, including after a worker's lease expires. A retry may replace an expired claim token and continue deleting remaining objects; a failed worker never clears a claim and cannot release or delete under a newer worker's token. Re-running after partial failure is safe: object keys are immutable and S3 delete operations are idempotent.
 
 MongoDB and S3 do not share a transaction. The service uploads immutable objects before committing a MongoDB revision and attempts to remove the uploaded object if the conditional metadata update fails. Pruning deletes objects before metadata, so failures retain metadata for retry. Monitor prune errors and ensure backups/retention policies are configured for the deployment.
 
@@ -47,6 +68,16 @@ MongoDB and S3 do not share a transaction. The service uploads immutable objects
 | `OIDC_ISSUER` | required | OIDC issuer URL |
 | `OIDC_AUDIENCE` | required | Expected JWT audience |
 | `MAX_UPLOAD_BYTES` | `33554432` | Maximum binary upload size |
+
+## Kubernetes deployment
+
+The Helm chart is in [`charts/dms`](charts/dms). `values-kind.yaml` enables the local MongoDB, MinIO, and Keycloak dependencies and uses NodePort for the API. `values-production.yaml` is an example production overlay: it expects an existing Secret named `dms-production-credentials` with a `mongo-uri` key and optionally `aws-access-key-id` / `aws-secret-access-key` keys. AWS credentials may instead come from the cluster's workload identity. It leaves local dependencies disabled and enables an Ingress with a TLS Secret; configure the issuer, host, ingress class, TLS secret, S3 settings, and resources for your environment. Never put production credentials in Helm values.
+
+The chart's local credentials Secret is generated only when `credentials.create` is enabled. The local profile uses a pinned Bitnami legacy MinIO image for development; it is not intended for production. Local credentials and the fixed passwords are also development-only and must not be used in a production release.
+
+## License
+
+This project is distributed under the BSD 2-Clause License. See [LICENSE](LICENSE).
 
 ## Tests and build
 
