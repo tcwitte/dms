@@ -1,0 +1,34 @@
+meta {
+  name: Get access token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{oidcBase}}/token
+  body: form-urlencoded
+  auth: none
+}
+
+headers {
+  Content-Type: application/x-www-form-urlencoded
+}
+
+body:form-urlencoded {
+  grant_type: password
+  client_id: dms-bruno
+  username: dms-user
+  password: dms-password
+  scope: openid
+}
+
+tests {
+  test("Development issuer returned an access token", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.access_token).to.be.a("string");
+  });
+}
+
+script:post-response {
+  bru.setEnvVar("accessToken", res.body.access_token);
+}

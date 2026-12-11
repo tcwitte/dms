@@ -1,0 +1,35 @@
+meta {
+  name: Create document
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/documents
+  body: multipart-form
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:multipart-form {
+  author: Bruno Tester
+  name: Sample document
+  retention_days: 30
+  file: @file(./samples/initial.txt)
+}
+
+tests {
+  test("Document was created with its first revision", function() {
+    expect(res.status).to.equal(201);
+    expect(res.body.version).to.equal(1);
+    expect(res.headers.get("etag")).to.equal('"1"');
+  });
+}
+
+script:post-response {
+  bru.setEnvVar("documentId", res.body.id);
+  bru.setEnvVar("etag", res.headers.get("etag"));
+}

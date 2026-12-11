@@ -1,0 +1,38 @@
+meta {
+  name: Update metadata
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/documents/{{documentId}}/metadata
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  If-Match: {{etag}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "author": "Updated Bruno Tester"
+  }
+}
+
+tests {
+  test("Metadata update creates revision 2", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.author).to.equal("Updated Bruno Tester");
+    expect(res.body.version).to.equal(2);
+  });
+}
+
+script:post-response {
+  bru.setEnvVar("etag", res.headers.get("etag"));
+}

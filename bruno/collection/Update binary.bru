@@ -1,0 +1,35 @@
+meta {
+  name: Update binary
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/documents/{{documentId}}/binary
+  body: raw
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  If-Match: {{etag}}
+  Content-Type: text/plain
+}
+
+body:raw {
+Replacement binary uploaded by the Bruno example.
+}
+
+tests {
+  test("Binary upload creates revision 3", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.version).to.equal(3);
+  });
+}
+
+script:post-response {
+  bru.setEnvVar("etag", res.headers.get("etag"));
+}

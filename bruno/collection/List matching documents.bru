@@ -1,0 +1,22 @@
+meta {
+  name: List matching documents
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/documents?author=Updated%20Bruno%20Tester&limit=10&offset=0
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Exact author filter returns the updated document", function() {
+    expect(res.status).to.equal(200);
+    expect(res.body.items.some((item) => item.id === bru.getEnvVar("documentId"))).to.equal(true);
+  });
+}

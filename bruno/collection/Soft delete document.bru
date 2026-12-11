@@ -1,0 +1,25 @@
+meta {
+  name: Soft delete document
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/documents/{{documentId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+tests {
+  test("Document is soft-deleted", function() {
+    expect(res.status).to.equal(204);
+  });
+}
