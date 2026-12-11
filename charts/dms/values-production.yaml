@@ -1,0 +1,32 @@
+replicaCount: 2
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: dms.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: dms-tls
+      hosts:
+        - dms.example.com
+
+env:
+  mongoDatabase: dms
+  s3Bucket: dms
+  awsRegion: us-east-1
+  oidcIssuer: https://identity.example.com/realms/dms
+  oidcAudience: dms-api
+
+credentials:
+  create: false
+  secretName: dms-production-credentials
+
+local:
+  enabled: false
