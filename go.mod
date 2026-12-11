@@ -1,6 +1,6 @@
 module github.com/tcwitte/dms
 
-go 1.23.0
+go 1.25
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.36.3
@@ -28,7 +28,7 @@ require (
 	github.com/aws/smithy-go v1.22.2 // indirect
 	github.com/go-jose/go-jose/v4 v4.0.5 // indirect
 	github.com/golang/snappy v0.0.4 // indirect
-	github.com/klauspost/compress v1.16.7 // indirect
+	github.com/klauspost/compress v1.20.2 // indirect
 	github.com/montanaflynn/stats v0.7.1 // indirect
 	github.com/xdg-go/pbkdf2 v1.0.0 // indirect
 	github.com/xdg-go/scram v1.1.2 // indirect
