@@ -4,6 +4,8 @@
 
 A Go document management API using MongoDB for metadata and an S3-compatible bucket for document binaries. The HTTP API is described in [`openapi.yaml`](openapi.yaml). It uses the Go standard library for HTTP, JSON, logging, and tests, with maintained MongoDB, AWS SDK, and OIDC libraries for integrations.
 
+Architecture principles and accepted decisions are documented as MADR records in [`docs/adr`](docs/adr/README.md). Copilot contributors should consult the relevant records before making material architecture changes.
+
 ## Run locally with kind
 
 Requirements: Docker Desktop, kind, kubectl, and Helm 3. The checked-in cluster configuration pins Kubernetes `v1.37.0`, publishes the API and Keycloak NodePorts on localhost, and uses an ephemeral kind node for MongoDB and MinIO PVCs. Create the cluster and load a local API image:
