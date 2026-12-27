@@ -13,6 +13,16 @@ permissions:
   contents: read
 
 jobs:
+  architecture-docs:
+    name: Architecture documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check ADR documentation
+        run: python3 scripts/check-adrs.py
+
   go:
     name: Go checks
     runs-on: ubuntu-latest
