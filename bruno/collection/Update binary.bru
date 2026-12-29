@@ -6,7 +6,7 @@ meta {
 
 put {
   url: {{baseUrl}}/documents/{{documentId}}/binary
-  body: raw
+  body: text
   auth: bearer
 }
 
@@ -19,7 +19,7 @@ headers {
   Content-Type: text/plain
 }
 
-body:raw {
+body:text {
 Replacement binary uploaded by the Bruno example.
 }
 
@@ -31,5 +31,5 @@ tests {
 }
 
 script:post-response {
-  bru.setEnvVar("etag", res.headers.get("etag"));
+  bru.setEnvVar("etag", res.getHeader("etag"));
 }

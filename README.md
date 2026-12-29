@@ -38,9 +38,60 @@ The approved provider expansion is documented in
 The older deployment baseline is a retrospective snapshot; it is not the
 current complete provider contract.
 
-## Run locally with kind
+## Local development with Compose (recommended)
 
-Requirements: Docker Desktop, kind, kubectl, and Helm 3. The checked-in cluster configuration pins Kubernetes `v1.37.0`, publishes the API and Keycloak NodePorts on localhost, and uses an ephemeral kind node for MongoDB and MinIO PVCs. Create the cluster and load a local API image:
+The recommended daily workflow is Docker Compose inside the VS Code Dev
+Container. The workspace image supplies Go 1.27.5 and Node 22; Compose starts
+MongoDB, MinIO, and Keycloak with the checked-in development realm. You do not
+need Go, Node, kind, kubectl, or Helm installed on the host.
+
+Prerequisites are Docker Desktop with the Compose v2 plugin, VS Code, and the
+Dev Containers extension. Open this repository in VS Code and choose
+**Dev Containers: Reopen in Container**. Compose starts the dependencies and
+the workspace. The workspace does not receive the host Docker socket and does
+not run Docker-in-Docker or in privileged mode.
+
+In the Dev Container terminal, run the API:
+
+```sh
+go run ./cmd/dms
+```
+
+In another Dev Container terminal, run Go checks or the Bruno collection:
+
+```sh
+go test ./...
+go vet ./...
+go build ./cmd/dms
+cd bruno/collection
+npx --yes @usebruno/cli@4.4.0 run -r --env devcontainer
+```
+
+The `devcontainer` Bruno environment targets the API at `localhost:8080` and
+the local Keycloak issuer at `dms.localhost:8081`. The API port is forwarded
+by the Dev Container; the MinIO console is available at `http://localhost:9001`.
+The imported realm's `dms-user` / `dms-password` and the Compose MinIO and
+Keycloak admin credentials are development-only. Do not reuse them outside
+local development.
+
+Closing the Dev Container stops its Compose services. From a host terminal in
+the repository, `docker compose down` stops and removes the containers while
+preserving MongoDB and MinIO data volumes. Use `docker compose down --volumes`
+only when you also want to delete that local data.
+
+Compose provides representative API integration with the project's local
+dependencies, but it does not emulate Kubernetes. CI deploys the Helm chart to
+an ephemeral kind cluster for Kubernetes validation; no persistent test
+environment is required. The optional local kind workflow below runs on the
+host, outside the Dev Container.
+
+## Optional local kind deployment
+
+This path validates the Kubernetes deployment rather than serving as the
+everyday local API workflow. Run it on the host with Docker Desktop, kind,
+kubectl, and Helm 3; do not install or run kind inside the Dev Container.
+
+The checked-in cluster configuration pins Kubernetes `v1.37.0`, publishes the API and Keycloak NodePorts on localhost, and uses an ephemeral kind node for MongoDB and MinIO PVCs. Create the cluster and load a local API image:
 
 ```sh
 kind create cluster --config ./kind/cluster.yaml

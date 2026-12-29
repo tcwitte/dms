@@ -1,0 +1,114 @@
+services:
+  workspace:
+    build:
+      context: ./.devcontainer
+      dockerfile: Dockerfile
+    command: sleep infinity
+    working_dir: /workspaces/dms
+    volumes:
+      - .:/workspaces/dms
+    environment:
+      HTTP_ADDR: ":8080"
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DATABASE: dms
+      OBJECT_STORAGE_PROVIDER: s3
+      OBJECT_STORAGE_ENDPOINT: http://minio:9000
+      OBJECT_STORAGE_BUCKET: dms
+      OBJECT_STORAGE_REGION: us-east-1
+      OBJECT_STORAGE_S3_FORCE_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: localminio
+      AWS_SECRET_ACCESS_KEY: localminio-password
+      OIDC_ISSUER: http://dms.localhost:8081/realms/dms
+      OIDC_AUDIENCE: dms-api
+    depends_on:
+      mongo:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      keycloak-ready:
+        condition: service_completed_successfully
+
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: bitnamilegacy/minio:2024.10.13-debian-12-r0
+    environment:
+      MINIO_ROOT_USER: localminio
+      MINIO_ROOT_PASSWORD: localminio-password
+    ports:
+      - "9001:9001"
+    volumes:
+      - minio-data:/bitnami/minio/data
+
+  minio-init:
+    image: amazon/aws-cli:2.22.18
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for attempt in $$(seq 1 90); do
+          if aws --endpoint-url "$$S3_ENDPOINT" s3api head-bucket --bucket "$$S3_BUCKET" >/dev/null 2>&1; then
+            exit 0
+          fi
+          if aws --endpoint-url "$$S3_ENDPOINT" s3api create-bucket --bucket "$$S3_BUCKET" >/dev/null 2>&1; then
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "could not create S3 bucket $$S3_BUCKET" >&2
+        exit 1
+    environment:
+      AWS_ACCESS_KEY_ID: localminio
+      AWS_SECRET_ACCESS_KEY: localminio-password
+      AWS_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: dms
+    depends_on:
+      - minio
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: local-keycloak-password
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "8081"
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://dms.localhost:8081
+    ports:
+      - "8081:8081"
+    volumes:
+      - ./charts/dms/files/dms-realm.json:/opt/keycloak/data/import/dms-realm.json:ro
+    networks:
+      default:
+        aliases:
+          - dms.localhost
+
+  keycloak-ready:
+    image: busybox:1.37.0
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for attempt in $$(seq 1 90); do
+          if wget -q -O /dev/null http://keycloak:9000/health/ready; then
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "Keycloak did not become ready" >&2
+        exit 1
+    depends_on:
+      - keycloak
+
+volumes:
+  mongo-data:
+  minio-data:
