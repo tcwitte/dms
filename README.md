@@ -4,7 +4,33 @@
 
 A Go document management API using MongoDB for metadata and an S3-compatible bucket for document binaries. The HTTP API is described in [`openapi.yaml`](openapi.yaml). It uses the Go standard library for HTTP, JSON, logging, and tests, with maintained MongoDB, AWS SDK, and OIDC libraries for integrations.
 
-Architecture principles and accepted decisions are documented as MADR records in [`docs/adr`](docs/adr/README.md). Copilot contributors should consult the relevant records before making material architecture changes.
+Cross-application architecture principles are recorded separately from
+DMS-specific decisions: see
+[`docs/architecture-knowledge/adr`](docs/architecture-knowledge/adr/README.md)
+and [`docs/adr`](docs/adr/README.md). These shared principles are currently
+stored in this repository as an interim arrangement and are not automatically
+shared with other repositories.
+
+## Spec-driven development
+
+This repository uses GitHub Spec Kit for future, bounded feature work. The
+project constitution in
+[`.specify/memory/constitution.md`](.specify/memory/constitution.md) distills
+accepted principles and links to their authoritative ADRs. Feature artifacts
+belong under `specs/<feature>/`; consult
+[`specs/README.md`](specs/README.md) for scope and ADR-reference guidance.
+The constitution is already established from accepted ADRs; future feature
+work starts with `/speckit-specify`, not a fresh `/speckit-constitution` run.
+Do not treat the non-binding
+[`enterprise capability opportunity backlog`](docs/enterprise-capability-opportunities.md)
+as approved requirements.
+
+The repository already includes Spec Kit's generated Copilot skills and
+templates. The Specify CLI requires Python 3.11+ and `uv`; use the
+[official existing-project adoption guide](https://github.github.io/spec-kit/how-to/existing-projects.html)
+for a fresh setup or when updating the integration. Re-running
+`specify init --here --force --integration copilot` may replace managed files:
+review its diff and preserve the checked-in constitution and Copilot guidance.
 
 ## Run locally with kind
 

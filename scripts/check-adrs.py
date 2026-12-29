@@ -7,8 +7,10 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ADR_DIR = ROOT / "docs" / "adr"
-INDEX = ADR_DIR / "README.md"
+ADR_DIRS = (
+    ROOT / "docs" / "architecture-knowledge" / "adr",
+    ROOT / "docs" / "adr",
+)
 ADR_PATTERN = re.compile(r"ADR-(\d{4})-[a-z0-9-]+\.md$")
 LINK_PATTERN = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 REQUIRED_SECTIONS = (
@@ -21,41 +23,56 @@ REQUIRED_SECTIONS = (
 
 def main() -> int:
     errors = []
-    records = sorted(ADR_DIR.glob("ADR-*.md"))
-    numbers = []
-    for path in records:
-        match = ADR_PATTERN.fullmatch(path.name)
-        if match is None:
-            errors.append(f"{path.relative_to(ROOT)}: invalid ADR filename")
-            continue
-        numbers.append(int(match.group(1)))
-        text = path.read_text(encoding="utf-8")
-        expected_title = f"# ADR-{match.group(1)}: "
-        if not text.startswith(expected_title):
-            errors.append(f"{path.relative_to(ROOT)}: title must start with {expected_title!r}")
-        if "**Status:** Accepted" not in text:
-            errors.append(f"{path.relative_to(ROOT)}: missing accepted status")
-        for section in REQUIRED_SECTIONS:
-            if f"## {section}" not in text:
-                errors.append(f"{path.relative_to(ROOT)}: missing '## {section}'")
+    collections = []
+    records = []
+    for adr_dir in ADR_DIRS:
+        index = adr_dir / "README.md"
+        collection_records = sorted(adr_dir.glob("ADR-*.md"))
+        collections.append((index, collection_records))
+        records.extend(collection_records)
 
+        for path in collection_records:
+            match = ADR_PATTERN.fullmatch(path.name)
+            if match is None:
+                errors.append(f"{path.relative_to(ROOT)}: invalid ADR filename")
+                continue
+            text = path.read_text(encoding="utf-8")
+            expected_title = f"# ADR-{match.group(1)}: "
+            if not text.startswith(expected_title):
+                errors.append(f"{path.relative_to(ROOT)}: title must start with {expected_title!r}")
+            if "**Status:** Accepted" not in text:
+                errors.append(f"{path.relative_to(ROOT)}: missing accepted status")
+            for section in REQUIRED_SECTIONS:
+                if f"## {section}" not in text:
+                    errors.append(f"{path.relative_to(ROOT)}: missing '## {section}'")
+
+    numbers = sorted(
+        int(match.group(1))
+        for path in records
+        if (match := ADR_PATTERN.fullmatch(path.name)) is not None
+    )
     if numbers != list(range(1, len(records) + 1)):
         errors.append("ADR numbers must be unique and sequential starting at 0001")
 
-    if not INDEX.is_file():
-        errors.append("docs/adr/README.md is missing")
-        documents = records
-    else:
-        documents = [INDEX, *records]
-        index_text = INDEX.read_text(encoding="utf-8")
-        index_links = [
-            target.split("#", 1)[0]
+    documents = list(records)
+    for index, collection_records in collections:
+        if not index.is_file():
+            errors.append(f"{index.relative_to(ROOT)} is missing")
+            continue
+
+        documents.append(index)
+        index_text = index.read_text(encoding="utf-8")
+        indexed_records = [
+            (index.parent / target.split("#", 1)[0]).resolve()
             for target in LINK_PATTERN.findall(index_text)
-            if target.split("#", 1)[0].startswith("ADR-")
+            if target.split("#", 1)[0]
         ]
-        expected_links = [path.name for path in records]
-        if sorted(index_links) != sorted(expected_links):
-            errors.append("ADR index must link to every ADR file exactly once")
+        expected_records = [path.resolve() for path in collection_records]
+        linked_records = [path for path in indexed_records if path in records]
+        if sorted(linked_records) != sorted(expected_records):
+            errors.append(
+                f"{index.relative_to(ROOT)} must link to every ADR in its collection exactly once"
+            )
 
     for document in documents:
         text = document.read_text(encoding="utf-8")

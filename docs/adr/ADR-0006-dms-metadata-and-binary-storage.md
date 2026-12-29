@@ -7,7 +7,8 @@
 
 DMS stores searchable document metadata and potentially large binary content.
 The storage design must meet both needs while retaining the landing-zone
-portability required by [ADR-0001](ADR-0001-landing-zone-neutrality.md).
+portability required by
+[ADR-0001](../architecture-knowledge/adr/ADR-0001-landing-zone-neutrality.md).
 
 ## Considered Options
 
@@ -23,9 +24,9 @@ configures the MongoDB URI and database separately from the S3 endpoint, bucket,
 region, and credentials. A managed database or object store may be used only
 when it preserves the application's standard interface: PostgreSQL or MongoDB
 behavior for the database (see
-[ADR-0003](ADR-0003-open-source-databases.md)) and the S3-compatible operations
-used by DMS for object storage. Neither may require proprietary extensions in
-application code.
+[ADR-0003](../architecture-knowledge/adr/ADR-0003-open-source-databases.md))
+and the S3-compatible operations used by DMS for object storage. Neither may
+require proprietary extensions in application code.
 
 The database and object store do not share a transaction. DMS writes immutable
 objects before committing metadata and attempts to remove an orphan if the

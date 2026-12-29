@@ -34,5 +34,5 @@ more landing zones and reduce dependence on vendor-specific interfaces.
   configuration.
 - A managed service must be evaluated for behavioral compatibility, not just
   protocol or product naming.
-- DMS currently uses MongoDB for metadata; see
-  [ADR-0006](ADR-0006-dms-metadata-and-binary-storage.md).
+-   DMS currently uses MongoDB for metadata; see
+  [ADR-0006](../../adr/ADR-0006-dms-metadata-and-binary-storage.md).
