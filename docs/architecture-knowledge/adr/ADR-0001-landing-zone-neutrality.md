@@ -22,11 +22,12 @@ specific endpoints, credentials, and deployment settings supplied through
 configuration. This is a portability goal, not a claim that every landing zone
 has identical operational capabilities.
 
-For DMS, the Kubernetes, database, object-storage, and identity choices are
-specified in [ADR-0002](ADR-0002-kubernetes-compute.md),
-[ADR-0003](ADR-0003-open-source-databases.md),
-[ADR-0006](ADR-0006-dms-metadata-and-binary-storage.md), and
-[ADR-0008](ADR-0008-oidc-authentication.md).
+For DMS, the Kubernetes and database principles are specified in
+[ADR-0002](ADR-0002-kubernetes-compute.md) and
+[ADR-0003](ADR-0003-open-source-databases.md). DMS-specific storage and
+identity choices are recorded in
+[ADR-0006](../../adr/ADR-0006-dms-metadata-and-binary-storage.md) and
+[ADR-0008](../../adr/ADR-0008-oidc-authentication.md).
 
 **Inferred rationale:** standard interfaces reduce application-specific
 provider coupling and leave landing-zone-specific integration at deployment
