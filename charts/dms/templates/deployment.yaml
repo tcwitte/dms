@@ -14,9 +14,13 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "dms.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/component: api
+        {{- include "dms.podLabels" (dict "root" . "Values" .Values "component" "api") | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
+      serviceAccountName: {{ include "dms.serviceAccountName" . | quote }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}

@@ -24,6 +24,13 @@ env:
   oidcIssuer: https://identity.example.com/realms/dms
   oidcAudience: dms-api
 
+objectStorage:
+  provider: s3
+  bucket: dms
+  region: us-east-1
+  s3:
+    forcePathStyle: true
+
 credentials:
   create: false
   secretName: dms-production-credentials

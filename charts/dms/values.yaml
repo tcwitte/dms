@@ -26,6 +26,7 @@ ingress:
 
 env:
   mongoDatabase: dms
+  # Legacy S3 values; new deployments should configure objectStorage below.
   s3Endpoint: ""
   s3Bucket: dms
   awsRegion: us-east-1
@@ -33,12 +34,33 @@ env:
   oidcAudience: dms-api
   maxUploadBytes: "33554432"
 
+objectStorage:
+  provider: s3
+  bucket: ""
+  endpoint: ""
+  region: ""
+  s3:
+    forcePathStyle: true
+  azure:
+    accountURL: ""
+    container: ""
+
 credentials:
   create: false
   secretName: dms-credentials
   mongoURIKey: mongo-uri
+  # Legacy key names retained for existing values files.
   awsAccessKeyIDKey: aws-access-key-id
   awsSecretAccessKeyKey: aws-secret-access-key
+  azureConnectionStringKey: azure-storage-connection-string
+
+serviceAccount:
+  create: false
+  name: ""
+  annotations: {}
+
+podLabels: {}
+podAnnotations: {}
 
 cronJob:
   enabled: true
@@ -75,6 +97,7 @@ local:
       size: 2Gi
       storageClassName: ""
   minio:
+    enabled: true
     image: bitnamilegacy/minio:2024.10.13-debian-12-r0
     awsCliImage: amazon/aws-cli:2.22.18
     rootUser: localminio
@@ -82,6 +105,14 @@ local:
     persistence:
       size: 2Gi
       storageClassName: ""
+  azurite:
+    enabled: false
+    image: mcr.microsoft.com/azure-storage/azurite:3.34.0
+    azureCLIImage: mcr.microsoft.com/azure-cli:2.67.0
+    accountName: devstoreaccount1
+    # Azurite's public well-known development key; never use for production.
+    accountKey: Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==
+    container: dms
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
     adminUsername: admin

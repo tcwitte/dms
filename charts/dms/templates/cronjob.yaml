@@ -20,10 +20,14 @@ spec:
       template:
         metadata:
           labels:
-            {{- include "dms.selectorLabels" . | nindent 12 }}
-            app.kubernetes.io/component: prune
+            {{- include "dms.podLabels" (dict "root" . "Values" .Values "component" "prune") | nindent 12 }}
+          {{- with .Values.podAnnotations }}
+          annotations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         spec:
           restartPolicy: Never
+          serviceAccountName: {{ include "dms.serviceAccountName" . | quote }}
           {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
             {{- toYaml . | nindent 12 }}

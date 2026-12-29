@@ -11,6 +11,11 @@ stores document metadata and revision snapshots; immutable binary objects use
 S3-compatible storage. The current version is the optimistic concurrency
 token surfaced as an HTTP ETag.
 
+This retrospective snapshot records the S3-compatible implementation present
+at reconstruction time. Feature
+[006](../006-pluggable-object-storage/spec.md) moves provider code behind the
+storage port; versioning and ETag behavior remain unchanged.
+
 ## Technical Context
 
 **Language/Version**: Go 1.27.5 (`go.mod`)
@@ -25,7 +30,8 @@ token surfaced as an HTTP ETag.
 
 ## Constitution Check
 
-- Database/object-store behavior matches DMS ADR-0006 and cross-application
+- The reconstructed storage choice follows DMS ADR-0006; ADR-0011 now
+  supersedes its S3-only provider choice. MongoDB behavior remains aligned with
   architecture-knowledge ADR-0003.
 - The OpenAPI-described version and ETag contract follows DMS ADR-0007.
 - Optimistic concurrency follows DMS ADR-0009.
@@ -39,14 +45,17 @@ internal/dms/
 ├── http.go                    # Version endpoints and If-Match parsing
 ├── service.go                 # Revision creation and binary retrieval
 ├── mongo.go                   # Conditional metadata commit
-├── s3.go                      # Binary object reads/writes/deletes
-└── types.go                   # Document, Version and ETag
+└── types.go                   # Document, Version, ETag and BlobStore port
+internal/blobstore/
+└── s3.go                      # Current S3-compatible adapter
 openapi.yaml                   # Version and precondition contract
 ```
 
 **Structure Decision**: Current code centralizes revision orchestration in
 `Service`, persists metadata/revision snapshots through `MongoRepository`, and
-stores binary payloads through `S3BlobStore`. This records existing boundaries.
+uses the provider-neutral `BlobStore` port. At baseline reconstruction time,
+the S3 adapter was in `internal/dms/s3.go`; feature 006 moved it to
+`internal/blobstore/s3.go` and added Azure Blob support.
 
 ## Complexity Tracking
 
@@ -57,14 +66,16 @@ No deviation from accepted ADRs is proposed or identified in this baseline.
 - Contract: [openapi.yaml](../../openapi.yaml).
 - Implementation: [service.go](../../internal/dms/service.go),
   [http.go](../../internal/dms/http.go),
-  [mongo.go](../../internal/dms/mongo.go), and
-  [s3.go](../../internal/dms/s3.go).
+  [mongo.go](../../internal/dms/mongo.go),
+  [current S3 adapter](../../internal/blobstore/s3.go), and
+  [current Azure adapter](../../internal/blobstore/azure.go).
 - Tests: [service_test.go](../../internal/dms/service_test.go) includes
   `TestRevisionHistoryAndRetentionClock` and
   `TestConcurrentBinaryUploadsUseDistinctCleanupKeys`;
   [http_test.go](../../internal/dms/http_test.go) includes
   `TestIfMatchRequiresSingleStrongVersionETag`.
 - Decisions: [ADR-0006](../../docs/adr/ADR-0006-dms-metadata-and-binary-storage.md),
+  [current provider decision ADR-0011](../../docs/adr/ADR-0011-pluggable-object-storage-providers.md),
   [ADR-0007](../../docs/adr/ADR-0007-openapi-http-api.md),
   [ADR-0009](../../docs/adr/ADR-0009-optimistic-concurrency.md), and
   [ADR-0010](../../docs/adr/ADR-0010-immutable-revisions-and-retention.md).

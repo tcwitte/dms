@@ -11,6 +11,11 @@ proposal or a recovered original plan. The Go HTTP API validates requests and
 delegates lifecycle operations to a service backed by MongoDB metadata and
 S3-compatible binary storage.
 
+This retrospective snapshot records the S3-compatible implementation present
+at reconstruction time. Feature
+[006](../006-pluggable-object-storage/spec.md) adds the current provider
+abstraction without changing the catalog behavior captured here.
+
 ## Technical Context
 
 **Language/Version**: Go 1.27.5 (`go.mod`)
@@ -28,8 +33,9 @@ S3-compatible binary storage.
 - **Landing-zone portability and Kubernetes compute**: consistent with
   architecture-knowledge ADR-0001/0002; deployment specifics are covered in
   feature 005.
-- **Database and dependency choices**: MongoDB metadata and S3-compatible
-  storage follow architecture-knowledge ADR-0003 and DMS ADR-0006.
+- **Database and dependency choices**: MongoDB metadata and the reconstructed
+  S3-compatible storage choice follow architecture-knowledge ADR-0003 and DMS
+  ADR-0006. ADR-0011 now supersedes the S3-only provider choice.
 - **API contract**: OpenAPI synchronization follows DMS ADR-0007.
 - **Lifecycle and deletion**: soft delete and subsequent pruning follow DMS
   ADR-0010; ETag preconditions are detailed in DMS ADR-0009 and feature 002.
@@ -42,14 +48,17 @@ internal/dms/
 ├── http.go          # Routes, request parsing, responses
 ├── service.go       # Create, get, update, list and delete operations
 ├── mongo.go         # Metadata repository and filtering
-├── s3.go            # Binary object adapter
-└── types.go         # Document, Filter and repository contracts
+└── types.go         # Document, Filter, repository and BlobStore contracts
+internal/blobstore/
+├── s3.go            # Current S3-compatible adapter
+└── azure.go         # Current Azure Blob adapter
 openapi.yaml         # Public HTTP contract
 ```
 
-**Structure Decision**: The current implementation is a single Go service
-package with HTTP, service, repository, and blob-store responsibilities. This
-description records existing structure; it does not prescribe a refactor.
+**Structure Decision**: At reconstruction time the DMS package held the HTTP,
+service, repository, and S3 adapter responsibilities. Feature 006 moves
+provider implementations to `internal/blobstore`; service logic continues to
+depend only on the provider-neutral port.
 
 ## Complexity Tracking
 

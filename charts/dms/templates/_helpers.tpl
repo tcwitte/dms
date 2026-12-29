@@ -35,6 +35,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{- define "dms.serviceAccountName" -}}
+{{- if .Values.serviceAccount.name -}}
+{{- .Values.serviceAccount.name -}}
+{{- else if .Values.serviceAccount.create -}}
+{{- include "dms.fullname" . -}}
+{{- else -}}
+default
+{{- end -}}
+{{- end -}}
+
+{{- define "dms.podLabels" -}}
+{{- $root := .root -}}
+{{- $labels := deepCopy (default dict $root.Values.podLabels) -}}
+{{- $_ := mergeOverwrite $labels (include "dms.selectorLabels" $root | fromYaml) -}}
+{{- $_ := set $labels "app.kubernetes.io/component" .component -}}
+{{- toYaml $labels -}}
+{{- end -}}
+
 {{- define "dms.backendEnv" -}}
 - name: MONGO_URI
   valueFrom:
@@ -43,13 +61,24 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       key: {{ .Values.credentials.mongoURIKey }}
 - name: MONGO_DATABASE
   value: {{ .Values.env.mongoDatabase | quote }}
-- name: S3_BUCKET
-  value: {{ .Values.env.s3Bucket | quote }}
-- name: AWS_REGION
-  value: {{ .Values.env.awsRegion | quote }}
-{{- if .Values.env.s3Endpoint }}
-- name: S3_ENDPOINT
-  value: {{ .Values.env.s3Endpoint | quote }}
+- name: OBJECT_STORAGE_PROVIDER
+  value: {{ .Values.objectStorage.provider | quote }}
+- name: OBJECT_STORAGE_BUCKET
+  value: {{ default .Values.env.s3Bucket .Values.objectStorage.bucket | quote }}
+- name: OBJECT_STORAGE_REGION
+  value: {{ default .Values.env.awsRegion .Values.objectStorage.region | quote }}
+- name: OBJECT_STORAGE_S3_FORCE_PATH_STYLE
+  value: {{ .Values.objectStorage.s3.forcePathStyle | quote }}
+- name: AZURE_STORAGE_CONTAINER
+  value: {{ default (default .Values.env.s3Bucket .Values.objectStorage.bucket) .Values.objectStorage.azure.container | quote }}
+{{- $endpoint := default .Values.env.s3Endpoint .Values.objectStorage.endpoint }}
+{{- if $endpoint }}
+- name: OBJECT_STORAGE_ENDPOINT
+  value: {{ $endpoint | quote }}
+{{- end }}
+{{- if .Values.objectStorage.azure.accountURL }}
+- name: AZURE_STORAGE_ACCOUNT_URL
+  value: {{ .Values.objectStorage.azure.accountURL | quote }}
 {{- end }}
 {{- if or .Values.credentials.create .Values.credentials.secretName }}
 - name: AWS_ACCESS_KEY_ID
@@ -63,6 +92,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
     secretKeyRef:
       name: {{ include "dms.credentialsSecretName" . }}
       key: {{ .Values.credentials.awsSecretAccessKeyKey }}
+      optional: true
+- name: AZURE_STORAGE_CONNECTION_STRING
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "dms.credentialsSecretName" . }}
+      key: {{ .Values.credentials.azureConnectionStringKey }}
       optional: true
 {{- end }}
 {{- end -}}
