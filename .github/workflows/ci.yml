@@ -114,3 +114,35 @@ jobs:
           kubectl apply --dry-run=server -f "${RUNNER_TEMP}/production-manifests.yaml"
           kubectl apply --dry-run=server -f "${RUNNER_TEMP}/azure-manifests.yaml"
           kubectl apply --dry-run=server -f "${RUNNER_TEMP}/azurite-manifests.yaml"
+
+      - name: Build and load the API image
+        run: |
+          docker build -t dms:ci .
+          kind load docker-image dms:ci --name dms
+
+      - name: Deploy the kind profile
+        run: |
+          node_ip="$(docker inspect --format='{{(index .NetworkSettings.Networks "kind").IPAddress}}' dms-control-plane)"
+          helm upgrade --install dms ./charts/dms \
+            --values ./charts/dms/values-kind.yaml \
+            --set image.tag=ci \
+            --set-string "local.keycloak.podAccessIP=${node_ip}" \
+            --wait \
+            --wait-for-jobs \
+            --timeout 5m
+          kubectl rollout status deployment/dms --timeout=5m
+          kubectl rollout status statefulset/dms-minio --timeout=5m
+          kubectl rollout status deployment/dms-keycloak --timeout=5m
+          kubectl wait --for=condition=complete job/dms-minio-bucket --timeout=5m
+
+      - name: Smoke-check the deployed API
+        run: |
+          set -euo pipefail
+          kubectl port-forward service/dms 18080:8080 >"${RUNNER_TEMP}/dms-port-forward.log" 2>&1 &
+          port_forward_pid=$!
+          trap 'kill "$port_forward_pid" 2>/dev/null || true' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 2 --max-time 3 \
+            --fail --silent --show-error http://127.0.0.1:18080/healthz
+          status="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' http://127.0.0.1:18080/documents)"
+          test "$status" = "401"

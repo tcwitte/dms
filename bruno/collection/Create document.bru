@@ -6,7 +6,7 @@ meta {
 
 post {
   url: {{baseUrl}}/documents
-  body: multipart-form
+  body: multipartForm
   auth: bearer
 }
 
@@ -25,11 +25,11 @@ tests {
   test("Document was created with its first revision", function() {
     expect(res.status).to.equal(201);
     expect(res.body.version).to.equal(1);
-    expect(res.headers.get("etag")).to.equal('"1"');
+    expect(res.getHeader("etag")).to.equal('"1"');
   });
 }
 
 script:post-response {
   bru.setEnvVar("documentId", res.body.id);
-  bru.setEnvVar("etag", res.headers.get("etag"));
+  bru.setEnvVar("etag", res.getHeader("etag"));
 }

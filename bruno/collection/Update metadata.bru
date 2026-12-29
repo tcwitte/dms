@@ -34,5 +34,5 @@ tests {
 }
 
 script:post-response {
-  bru.setEnvVar("etag", res.headers.get("etag"));
+  bru.setEnvVar("etag", res.getHeader("etag"));
 }

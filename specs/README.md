@@ -16,6 +16,11 @@ whose implementation supersedes the S3-only deployment snapshot in baseline
 005. It does not change what the retrospective baseline claimed existed when
 it was reconstructed. The next newly scoped feature uses `007`.
 
+Feature `007-local-devcontainer` is an approved forward-looking feature for
+the Compose-backed Dev Container workflow and ephemeral kind deployment
+validation. It preserves the retrospective baseline and the provider decision
+recorded in feature 006 and DMS ADR-0011.
+
 All five baselines describe the repository at their 2026-12-29
 reconstruction point. Later approved implementation work does not retroactively
 rewrite those observations; add a link or explicit snapshot note where a
@@ -34,7 +39,7 @@ specs/
   004-retention-pruning/
   005-kubernetes-helm-deployment/
   006-pluggable-object-storage/
-  007-<future-user-approved-feature>/
+  007-local-devcontainer/
     spec.md
     plan.md
     tasks.md
