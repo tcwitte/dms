@@ -11,12 +11,17 @@ env:
   awsRegion: us-east-1
   oidcAudience: dms-api
 
+objectStorage:
+  provider: s3
+
 credentials:
   create: true
   secretName: ""
 
 local:
   enabled: true
+  minio:
+    enabled: true
   keycloak:
     advertisedHost: http://dms.localhost:30081
     hostName: dms.localhost

@@ -55,7 +55,7 @@ func (s *Service) Create(author, name string, retentionDays int, data []byte, me
 	if mediaType == "" {
 		mediaType = "application/octet-stream"
 	}
-	s.logExternal("s3.put")
+	s.logExternal("object_store.put")
 	if err = s.Blobs.Put(key, data, mediaType); err != nil {
 		return Document{}, err
 	}
@@ -63,7 +63,7 @@ func (s *Service) Create(author, name string, retentionDays int, data []byte, me
 	v := Version{Number: 1, Author: author, Name: name, CreatedAt: now, UpdatedAt: now, BinaryKey: key, MediaType: mediaType, Size: int64(len(data))}
 	s.logExternal("mongo.create")
 	if err = s.Repo.Create(d, v); err != nil {
-		s.logExternal("s3.delete_orphan")
+		s.logExternal("object_store.delete_orphan")
 		if cleanupErr := s.Blobs.Delete(key); cleanupErr != nil {
 			return Document{}, fmt.Errorf("document creation failed (%v) and orphan cleanup failed: %w", err, cleanupErr)
 		}
@@ -143,7 +143,7 @@ func (s *Service) UpdateBinary(id string, expected int64, data []byte, mediaType
 	if mediaType == "" {
 		mediaType = "application/octet-stream"
 	}
-	s.logExternal("s3.put")
+	s.logExternal("object_store.put")
 	if err = s.Blobs.Put(key, data, mediaType); err != nil {
 		return Document{}, err
 	}
@@ -153,7 +153,7 @@ func (s *Service) UpdateBinary(id string, expected int64, data []byte, mediaType
 	updated.CurrentBinaryKey, updated.MediaType, updated.Size = key, mediaType, int64(len(data))
 	s.logExternal("mongo.commit_revision")
 	if err = s.Repo.CommitVersion(id, expected, updated, v); err != nil {
-		s.logExternal("s3.delete_orphan")
+		s.logExternal("object_store.delete_orphan")
 		if cleanupErr := s.Blobs.Delete(key); cleanupErr != nil {
 			return Document{}, fmt.Errorf("revision commit failed (%v) and orphan cleanup failed: %w", err, cleanupErr)
 		}
@@ -181,7 +181,7 @@ func (s *Service) Binary(id string, version int64) ([]byte, string, error) {
 			return nil, "", ErrNotFound
 		}
 	}
-	s.logExternal("s3.get")
+	s.logExternal("object_store.get")
 	data, _, err := s.Blobs.Get(key)
 	if err != nil {
 		return nil, "", err
@@ -227,7 +227,7 @@ func (s *Service) Prune() error {
 		docFailed := false
 		for key := range keys {
 			if key != "" {
-				s.logExternal("s3.delete_pruned_object")
+				s.logExternal("object_store.delete_pruned_object")
 				if e := s.Blobs.Delete(key); e != nil {
 					failures = append(failures, key+": "+e.Error())
 					docFailed = true

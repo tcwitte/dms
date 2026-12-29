@@ -14,6 +14,15 @@ for their decision scope and history. Cross-application ADRs currently live in
 this repository only as an interim arrangement and are not automatically
 shared with other applications.
 
+For object-storage changes, treat
+[DMS ADR-0011](../docs/adr/ADR-0011-pluggable-object-storage-providers.md) as
+the current provider decision: keep SDKs behind the provider-neutral storage
+port, use the compiled S3-compatible or Azure adapter selected by explicit
+configuration, and preserve retry-safe deletion semantics. ADR-0006 remains
+the historical record of the original S3-only selection and is superseded in
+that scope by ADR-0011. Do not imply automatic migration of objects when
+changing providers.
+
 When a requested change would contradict an accepted ADR or establish a
 materially new architectural choice, explain the conflict and propose a new
 ADR or a superseding ADR. Do not silently change an accepted decision. Keep the

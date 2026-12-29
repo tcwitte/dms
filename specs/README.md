@@ -11,6 +11,17 @@ The directories in this folder are split into two kinds of records:
   only after the user selects and scopes a feature. Such work uses the normal
   Spec Kit workflow and is a forward-looking proposal until approved.
 
+Feature `006-pluggable-object-storage` is an approved forward-looking feature
+whose implementation supersedes the S3-only deployment snapshot in baseline
+005. It does not change what the retrospective baseline claimed existed when
+it was reconstructed. The next newly scoped feature uses `007`.
+
+All five baselines describe the repository at their 2026-12-29
+reconstruction point. Later approved implementation work does not retroactively
+rewrite those observations; add a link or explicit snapshot note where a
+baseline's old implementation path or provider statement would otherwise look
+current.
+
 The checked-in Spec Kit configuration uses sequential feature numbering.
 Retrospective directories deliberately begin with `001` because no existing
 feature directories were present when this baseline was reconstructed:
@@ -22,7 +33,8 @@ specs/
   003-oidc-shared-access/
   004-retention-pruning/
   005-kubernetes-helm-deployment/
-  006-<future-user-approved-feature>/
+  006-pluggable-object-storage/
+  007-<future-user-approved-feature>/
     spec.md
     plan.md
     tasks.md

@@ -12,9 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/aws/aws-sdk-go-v2/aws"
-	awsconfig "github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/tcwitte/dms/internal/blobstore"
 	"github.com/tcwitte/dms/internal/dms"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -61,17 +59,10 @@ func run(logger *slog.Logger) error {
 		return err
 	}
 
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	blobs, err := blobstore.FromEnv(ctx)
 	if err != nil {
 		return err
 	}
-	endpoint := os.Getenv("S3_ENDPOINT")
-	s3opts := []func(*s3.Options){func(o *s3.Options) { o.UsePathStyle = true }}
-	if endpoint != "" {
-		s3opts = append(s3opts, func(o *s3.Options) { o.BaseEndpoint = aws.String(endpoint) })
-	}
-	s3client := s3.NewFromConfig(awsCfg, s3opts...)
-	blobs := dms.NewS3BlobStore(s3client, env("S3_BUCKET", "dms"))
 	service := &dms.Service{Repo: repo, Blobs: blobs, Logger: logger}
 
 	auth, err := dms.OIDCAuth(ctx, issuer, audience)
@@ -105,16 +96,11 @@ func prune(logger *slog.Logger) error {
 		return err
 	}
 	repo := dms.NewMongoRepository(mclient, env("MONGO_DATABASE", "dms"))
-	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
+	blobs, err := blobstore.FromEnv(ctx)
 	if err != nil {
 		return err
 	}
-	endpoint := os.Getenv("S3_ENDPOINT")
-	s3opts := []func(*s3.Options){func(o *s3.Options) { o.UsePathStyle = true }}
-	if endpoint != "" {
-		s3opts = append(s3opts, func(o *s3.Options) { o.BaseEndpoint = aws.String(endpoint) })
-	}
-	service := &dms.Service{Repo: repo, Blobs: dms.NewS3BlobStore(s3.NewFromConfig(awsCfg, s3opts...), env("S3_BUCKET", "dms")), Logger: logger}
+	service := &dms.Service{Repo: repo, Blobs: blobs, Logger: logger}
 	if err = service.Prune(); err != nil {
 		return err
 	}

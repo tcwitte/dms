@@ -12,6 +12,11 @@ and Keycloak; a production example disables local dependencies and configures
 external-service access and ingress/TLS. A configurable CronJob invokes the
 same image's `prune` command.
 
+This is a retrospective snapshot of the deployment before the provider
+expansion in [feature 006](../006-pluggable-object-storage/spec.md). Its
+S3-compatible statements describe the reconstructed baseline and are not the
+current complete provider contract.
+
 ## Technical Context
 
 **Language/Version**: Go 1.27.5 API image; Helm chart version 0.1.0

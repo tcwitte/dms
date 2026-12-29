@@ -14,6 +14,11 @@ work hidden for retry.
 The `dms prune` command is scheduled by the deployment CronJob described in
 feature 005.
 
+This retrospective snapshot describes the S3-compatible adapter present at
+reconstruction time. Feature
+[006](../006-pluggable-object-storage/spec.md) extends the provider boundary
+to Azure Blob while preserving the claim, object-delete, and retry sequence.
+
 ## Technical Context
 
 **Language/Version**: Go 1.27.5 (`go.mod`)
@@ -28,7 +33,8 @@ feature 005.
 
 ## Constitution Check
 
-- MongoDB/S3 separation follows DMS ADR-0006.
+- The reconstructed MongoDB/S3 separation follows DMS ADR-0006; ADR-0011 now
+  supersedes its S3-only provider choice.
 - Immutable revisions, retention, and retry-safe pruning follow DMS ADR-0010.
 - Kubernetes scheduling follows architecture-knowledge ADR-0002.
 - No additional retention policy or architecture decision is inferred.
@@ -67,7 +73,8 @@ this reconstruction.
 - [mongo_integration_test.go](../../internal/dms/mongo_integration_test.go)
   contains a live MongoDB lease/fencing test gated by `MONGO_TEST_URI`. It was
   skipped in the current test run because that variable was not configured.
-- Decisions: [ADR-0006](../../docs/adr/ADR-0006-dms-metadata-and-binary-storage.md)
+- Decisions: [ADR-0006](../../docs/adr/ADR-0006-dms-metadata-and-binary-storage.md),
+  [current provider decision ADR-0011](../../docs/adr/ADR-0011-pluggable-object-storage-providers.md)
   and [ADR-0010](../../docs/adr/ADR-0010-immutable-revisions-and-retention.md).
 - Available source history places the service in `bf12b62` (“Implement
   versioned DMS API”) and the CronJob in `bf06cbe` (“Add kind Kubernetes

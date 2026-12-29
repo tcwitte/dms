@@ -11,13 +11,15 @@ configuration and standard interfaces. See
 and
 [architecture-knowledge ADR-0002](../../docs/architecture-knowledge/adr/ADR-0002-kubernetes-compute.md).
 
-### II. Prefer standard database behavior
+### II. Prefer standard database behavior and portable object storage
 
 Prefer PostgreSQL or MongoDB behavior and allow managed services only when they
 preserve the standard behavior the application uses. DMS stores metadata and
-revision records in MongoDB and binaries in S3-compatible object storage. See
+revision records in MongoDB and accesses object storage through a
+provider-neutral port with compiled S3-compatible and Azure Blob adapters. See
 [architecture-knowledge ADR-0003](../../docs/architecture-knowledge/adr/ADR-0003-open-source-databases.md)
-and [DMS ADR-0006](../../docs/adr/ADR-0006-dms-metadata-and-binary-storage.md).
+and [DMS ADR-0011](../../docs/adr/ADR-0011-pluggable-object-storage-providers.md);
+ADR-0006 remains the historical record of the original storage choice.
 
 ### III. Default to Go and minimize dependencies
 
@@ -72,4 +74,4 @@ expanded guidance, and PATCH for non-semantic clarification. Review each
 feature's specification and plan for alignment with the constitution and
 relevant ADRs; document and resolve any conflict through the ADR process.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
+**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29

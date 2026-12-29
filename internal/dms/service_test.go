@@ -132,7 +132,7 @@ type failOnceAfterOneDelete struct {
 func (b *failOnceAfterOneDelete) Delete(key string) error {
 	if !b.failed && b.successfulDeletes == 1 {
 		b.failed = true
-		return errors.New("injected S3 delete failure")
+		return errors.New("injected object-store delete failure")
 	}
 	if err := b.memoryBlobs.Delete(key); err != nil {
 		return err
@@ -257,7 +257,7 @@ func TestPartialPruneKeepsDocumentHiddenUntilRetryCompletes(t *testing.T) {
 	}
 	now = now.Add(24 * time.Hour)
 	if err = s.Prune(); err == nil {
-		t.Fatal("expected injected partial S3 deletion failure")
+		t.Fatal("expected injected partial object-store deletion failure")
 	}
 	if blobs.successfulDeletes != 1 || len(blobs.values) != 1 {
 		t.Fatalf("partial deletion state: successes=%d, objects=%d; want one each", blobs.successfulDeletes, len(blobs.values))
@@ -499,6 +499,6 @@ func TestConcurrentBinaryUploadsUseDistinctCleanupKeys(t *testing.T) {
 	blobs.mu.Lock()
 	defer blobs.mu.Unlock()
 	if len(blobs.values) != 2 {
-		t.Fatalf("retained S3 keys = %d, want initial and committed binary only", len(blobs.values))
+		t.Fatalf("retained object keys = %d, want initial and committed binary only", len(blobs.values))
 	}
 }

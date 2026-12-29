@@ -1,0 +1,98 @@
+{{- if and .Values.local.enabled .Values.local.azurite.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "dms.fullname" . }}-azurite
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: azurite
+spec:
+  ports:
+    - name: blob
+      port: 10000
+      targetPort: blob
+  selector:
+    {{- include "dms.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: azurite
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dms.fullname" . }}-azurite
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: azurite
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "dms.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: azurite
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: azurite
+    spec:
+      containers:
+        - name: azurite
+          image: {{ .Values.local.azurite.image | quote }}
+          command: ["azurite"]
+          args: ["--blobHost", "0.0.0.0", "--blobPort", "10000", "--skipApiVersionCheck"]
+          ports:
+            - name: blob
+              containerPort: 10000
+          readinessProbe:
+            tcpSocket:
+              port: blob
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: blob
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "dms.fullname" . }}-azurite-container
+  labels:
+    {{- include "dms.labels" . | nindent 4 }}
+    app.kubernetes.io/component: azurite-init
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        {{- include "dms.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: azurite-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: create-container
+          image: {{ .Values.local.azurite.azureCLIImage | quote }}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              attempt=0
+              until az storage container create \
+                --name "$AZURE_STORAGE_CONTAINER" \
+                --connection-string "$AZURE_STORAGE_CONNECTION_STRING" \
+                --only-show-errors >/dev/null; do
+                attempt=$((attempt + 1))
+                if [ "$attempt" -ge 60 ]; then
+                  echo "could not create Azurite container" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+          env:
+            - name: AZURE_STORAGE_CONTAINER
+              value: {{ .Values.objectStorage.azure.container | quote }}
+            - name: AZURE_STORAGE_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "dms.credentialsSecretName" . }}
+                  key: {{ .Values.credentials.azureConnectionStringKey }}
+{{- end }}

@@ -72,6 +72,12 @@ jobs:
             --values ./charts/dms/values-kind.yaml \
             --set-string local.keycloak.podAccessIP=172.18.0.2
           helm lint ./charts/dms --values ./charts/dms/values-production.yaml
+          helm lint ./charts/dms \
+            --values ./charts/dms/values-production.yaml \
+            --values ./charts/dms/values-azure.yaml
+          helm lint ./charts/dms \
+            --values ./charts/dms/values-azurite.yaml \
+            --set-string local.keycloak.podAccessIP=172.18.0.2
 
       - name: Render deployment profiles
         run: |
@@ -83,6 +89,14 @@ jobs:
           helm template dms ./charts/dms \
             --values ./charts/dms/values-production.yaml \
             > "${RUNNER_TEMP}/production-manifests.yaml"
+          helm template dms ./charts/dms \
+            --values ./charts/dms/values-production.yaml \
+            --values ./charts/dms/values-azure.yaml \
+            > "${RUNNER_TEMP}/azure-manifests.yaml"
+          helm template dms ./charts/dms \
+            --values ./charts/dms/values-azurite.yaml \
+            --set-string local.keycloak.podAccessIP=172.18.0.2 \
+            > "${RUNNER_TEMP}/azurite-manifests.yaml"
 
       - name: Create kind 1.37.0 cluster
         uses: helm/kind-action@v1.12.0
@@ -98,3 +112,5 @@ jobs:
           test "$(kubectl version -o json | jq -r '.serverVersion.gitVersion')" = "v1.37.0"
           kubectl apply --dry-run=server -f "${RUNNER_TEMP}/kind-manifests.yaml"
           kubectl apply --dry-run=server -f "${RUNNER_TEMP}/production-manifests.yaml"
+          kubectl apply --dry-run=server -f "${RUNNER_TEMP}/azure-manifests.yaml"
+          kubectl apply --dry-run=server -f "${RUNNER_TEMP}/azurite-manifests.yaml"

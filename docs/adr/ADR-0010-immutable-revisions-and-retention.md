@@ -3,6 +3,10 @@
 **Status:** Accepted
 **Date:** 2026-12-27 (recorded)
 
+**Storage provider note:** The S3-compatible implementation described here
+was the original provider choice. DMS ADR-0011 extends these same immutable
+object and retry-safe pruning semantics to the supported Azure Blob adapter.
+
 ## Context and Problem Statement
 
 DMS must preserve document history while allowing expired or deleted content to

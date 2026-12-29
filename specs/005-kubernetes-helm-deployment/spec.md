@@ -7,6 +7,11 @@
 
 > Story labels and ordering are for traceability only. No historical deployment
 > priority, sequence, or original acceptance criteria is inferred.
+> This retrospective baseline records the deployment profile as it existed
+> when reconstructed. Pluggable providers and the opt-in Azurite profile are
+> specified separately in [feature 006](../006-pluggable-object-storage/spec.md);
+> this baseline does not claim that later functionality existed at
+> reconstruction time.
 
 ## User Scenarios & Testing
 

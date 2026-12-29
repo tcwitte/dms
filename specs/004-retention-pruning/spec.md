@@ -7,6 +7,11 @@
 
 > Story labels and ordering are traceability labels only. No historical
 > prioritization, sequence, or original acceptance criteria is inferred.
+> This retrospective baseline records the S3-compatible deployment present
+> when reconstructed. Feature
+> [006](../006-pluggable-object-storage/spec.md) extends the same pruning
+> operations to Azure Blob; it does not change the retention rules described
+> here.
 
 ## User Scenarios & Testing
 

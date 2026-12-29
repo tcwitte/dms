@@ -1,0 +1,16 @@
+# Example Azure workload identity overlay. Apply with values-production.yaml
+# and replace the example account URL and client ID for the target tenant.
+objectStorage:
+  provider: azure
+  bucket: dms
+  azure:
+    accountURL: https://replace-with-account.blob.core.windows.net
+    container: dms
+
+serviceAccount:
+  create: true
+  annotations:
+    azure.workload.identity/client-id: replace-with-workload-identity-client-id
+
+podLabels:
+  azure.workload.identity/use: "true"

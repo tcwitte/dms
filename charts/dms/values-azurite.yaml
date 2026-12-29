@@ -1,0 +1,32 @@
+replicaCount: 1
+
+service:
+  type: NodePort
+  port: 8080
+  nodePort: 30080
+
+env:
+  mongoDatabase: dms
+  oidcIssuer: https://identity.example.com/realms/dms
+  oidcAudience: dms-api
+
+objectStorage:
+  provider: azure
+  bucket: dms
+  azure:
+    accountURL: http://dms-azurite:10000/devstoreaccount1
+    container: dms
+
+credentials:
+  create: true
+  secretName: ""
+
+local:
+  enabled: true
+  minio:
+    enabled: false
+  azurite:
+    enabled: true
+  keycloak:
+    advertisedHost: http://dms.localhost:30081
+    hostName: dms.localhost
