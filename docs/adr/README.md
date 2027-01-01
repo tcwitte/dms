@@ -19,6 +19,9 @@ apply across applications. They are kept in this repository temporarily;
 their presence here does not automatically make them available to, or adopted
 by, other repositories.
 
+For a diagrammed overview of the DMS runtime and configurable landing-zone
+options, see the [DMS architecture overview](../architecture/dms-overview.md).
+
 ## DMS decisions
 
 | ADR | Decision |
