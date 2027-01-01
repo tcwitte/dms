@@ -11,6 +11,9 @@ and [`docs/adr`](docs/adr/README.md). These shared principles are currently
 stored in this repository as an interim arrangement and are not automatically
 shared with other repositories.
 
+For the implemented runtime, landing-zone options, and validation status, see
+the [DMS architecture overview](docs/architecture/dms-overview.md).
+
 ## Spec-driven development
 
 This repository uses GitHub Spec Kit for future, bounded feature work. The

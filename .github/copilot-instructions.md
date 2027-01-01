@@ -23,6 +23,11 @@ the historical record of the original S3-only selection and is superseded in
 that scope by ADR-0011. Do not imply automatic migration of objects when
 changing providers.
 
+Use the
+[DMS architecture overview](../docs/architecture/dms-overview.md) as a
+diagrammed implementation guide for the runtime, landing-zone options, and
+their documented validation status; the linked ADRs remain authoritative.
+
 When a requested change would contradict an accepted ADR or establish a
 materially new architectural choice, explain the conflict and propose a new
 ADR or a superseding ADR. Do not silently change an accepted decision. Keep the
